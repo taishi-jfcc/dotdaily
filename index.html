@@ -44,6 +44,7 @@ ol{padding-left:20px;font-family:"Noto Sans JP",system-ui,sans-serif;font-size:1
 
   <p class="go" id="go"></p>
   <a class="btn" id="open" href="https://claude.ai/artifact/Q8LmaumBBNkUWycFC9b22o">Claudeでひらく ▸</a>
+  <p class="go" id="modeline"></p>
   <button class="btn ghost hide" id="stay">ここにとどまる</button>
 
   <section id="setup" class="hide">
@@ -66,6 +67,10 @@ ol{padding-left:20px;font-family:"Noto Sans JP",system-ui,sans-serif;font-size:1
 </main>
 <script>
 const URL_APP='https://claude.ai/artifact/Q8LmaumBBNkUWycFC9b22o';
+const isAndroid=/Android/i.test(navigator.userAgent);
+const URL_INTENT='intent://claude.ai/artifact/Q8LmaumBBNkUWycFC9b22o#Intent;scheme=https;package=com.anthropic.claude;S.browser_fallback_url='+encodeURIComponent(URL_APP)+';end';
+const mode=()=>localStorage.getItem('openMode')||(isAndroid?'app':'web');
+const target=()=>mode()==='app'&&isAndroid?URL_INTENT:URL_APP;
 const VAPID='BPzr34w3vTYKqYckbfG7y-TQ34mEecTAhVExt2eBNoO3-oJbejA-ZVYFhlCDI8qEEs27y-YDsqEwhZAvwaDSeeQ';
 const $=id=>document.getElementById(id);
 const standalone=matchMedia('(display-mode: standalone)').matches;
@@ -84,10 +89,13 @@ async function refreshState(){
   // すでに通知設定済みで、ホーム画面から開いたときは自動でClaude版へ
   if(ok&&sub&&standalone&&!qs.has('stay')&&!sessionStorage.getItem('stay')){
     let n=2;$('go').textContent=`${n}秒後にひらきます…`;$('stay').classList.remove('hide');
-    const t=setInterval(()=>{n--;if(n<=0){clearInterval(t);location.href=URL_APP}else $('go').textContent=`${n}秒後にひらきます…`},1000);
+    const t=setInterval(()=>{n--;if(n<=0){clearInterval(t);location.href=target()}else $('go').textContent=`${n}秒後にひらきます…`},1000);
     $('stay').onclick=()=>{clearInterval(t);sessionStorage.setItem('stay','1');$('go').textContent='';$('stay').classList.add('hide')};
   }
 }
+function modeUI(){$('open').href=target();$('modeline').innerHTML=isAndroid?`ひらき方:<b>${mode()==='app'?'Claudeアプリ':'ブラウザ'}</b> <a href="#" id="swm">切りかえ</a>`:'';const w=$('swm');if(w)w.onclick=e=>{e.preventDefault();localStorage.setItem('openMode',mode()==='app'?'web':'app');modeUI()}}
+modeUI();
+if(qs.has('go')){location.href=target()}
 $('toggleSetup').onclick=()=>{$('setup').classList.toggle('hide')};
 $('nbtn').onclick=async()=>{
   if(!('Notification' in window)||!reg){alert('この端末・ブラウザでは通知が使えません。Chromeでホーム画面に追加してから開いてください。');return}
