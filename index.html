@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<meta name="theme-color" content="#3a2a78">
+<meta name="theme-color" content="#faf7f2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
@@ -17,7 +17,7 @@
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:"DotGothic16","Noto Sans JP",system-ui,sans-serif;
  background-image:radial-gradient(rgba(120,110,160,.14) 1px,transparent 1.2px);background-size:8px 8px;display:flex;justify-content:center}
 main{width:min(440px,100%);padding:32px 18px calc(32px + env(safe-area-inset-bottom));text-align:center}
-.logo{width:144px;height:144px;image-rendering:pixelated;margin:10px auto 6px;display:block}
+.logo{width:144px;height:144px;border-radius:32px;margin:10px auto 6px;display:block}
 h1{font-size:28px;margin:6px 0 2px;letter-spacing:.04em}
 .sub{color:var(--mute);font-size:15px;margin:0 0 18px}
 .card{background:var(--card);border:3px solid var(--px);box-shadow:4px 4px 0 rgba(0,0,0,.25);padding:14px 16px;margin:16px 0;text-align:left}
@@ -73,7 +73,7 @@ const qs=new URLSearchParams(location.search);
 let reg=null;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{reg=r;refreshState()}).catch(()=>{});
 
-fetch('msg.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(m=>{$('msg').textContent=m.body||'';if(m.c!==undefined&&m.c!==null)$('logo').src='icons/chars/'+m.c+'.png';$('msgt').textContent=m.t?m.t+' のお知らせ':''}).catch(()=>{$('msg').textContent='まだお知らせはありません'});
+fetch('msg.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(m=>{$('msg').textContent=m.body||'';$('msgt').textContent=m.t?m.t+' のお知らせ':''}).catch(()=>{$('msg').textContent='まだお知らせはありません'});
 
 function b64(u){const p='='.repeat((4-u.length%4)%4);const s=atob((u+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...s].map(c=>c.charCodeAt(0)))}
 async function refreshState(){
