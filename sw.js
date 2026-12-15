@@ -1,5 +1,5 @@
 // ドットデイリー:通知の受け口
-const V='dd-5';
+const V='dd-6';
 const SHELL=['./','index.html','manifest.webmanifest','icons/logo.png','icons/icon-192.png','icons/badge-96.png'];
 const APP='https://claude.ai/artifact/Q8LmaumBBNkUWycFC9b22o';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});

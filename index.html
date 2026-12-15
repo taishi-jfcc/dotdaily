@@ -69,7 +69,7 @@ ol{padding-left:20px;font-family:"Noto Sans JP",system-ui,sans-serif;font-size:1
 const URL_APP='https://claude.ai/artifact/Q8LmaumBBNkUWycFC9b22o';
 const isAndroid=/Android/i.test(navigator.userAgent);
 const URL_INTENT='intent://claude.ai/artifact/Q8LmaumBBNkUWycFC9b22o#Intent;scheme=https;package=com.anthropic.claude;S.browser_fallback_url='+encodeURIComponent(URL_APP)+';end';
-const mode=()=>localStorage.getItem('openMode')||(isAndroid?'app':'web');
+const mode=()=>localStorage.getItem('openMode')||'web';
 const target=()=>mode()==='app'&&isAndroid?URL_INTENT:URL_APP;
 const VAPID='BPzr34w3vTYKqYckbfG7y-TQ34mEecTAhVExt2eBNoO3-oJbejA-ZVYFhlCDI8qEEs27y-YDsqEwhZAvwaDSeeQ';
 const $=id=>document.getElementById(id);
