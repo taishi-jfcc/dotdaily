@@ -6,6 +6,7 @@ if(!priv||!raw){console.log('VAPID_PRIVATE または PUSH_SUB が未登録のた
 wp.setVapidDetails('https://github.com/taishi-jfcc/dotdaily',pub,priv);
 const m=JSON.parse(fs.readFileSync('msg.json','utf8'));
 let subs;try{const j=JSON.parse(raw);subs=Array.isArray(j)?j:[j]}catch(e){subs=raw.split('\n').filter(Boolean).map(s=>JSON.parse(s))}
-const payload=JSON.stringify({title:m.title||'ドットデイリー',body:m.body||'',url:m.url,tag:m.tag||'dd'});
+const icon=(m.c!==undefined&&m.c!==null&&/^\d+$/.test(String(m.c)))?`icons/chars/${m.c}.png`:'icons/icon-192.png';
+const payload=JSON.stringify({title:m.title||'ドットデイリー',body:m.body||'',url:m.url,tag:m.tag||'dd',icon});
 (async()=>{let ok=0;for(const s of subs){try{await wp.sendNotification(s,payload,{TTL:43200,urgency:'high'});ok++}catch(e){console.log('送信失敗',e.statusCode,e.body||e.message)}}
   console.log(`送信 ${ok}/${subs.length}`);if(!ok)process.exit(1)})();

@@ -36,7 +36,7 @@ ol{padding-left:20px;font-family:"Noto Sans JP",system-ui,sans-serif;font-size:1
 </head>
 <body>
 <main>
-  <img class="logo" src="icons/logo.png" alt="">
+  <img class="logo" id="logo" src="icons/logo.png" alt="">
   <h1>ドットデイリー</h1>
   <p class="sub">相棒といっしょに読む、まいにちのニュース</p>
 
@@ -73,7 +73,7 @@ const qs=new URLSearchParams(location.search);
 let reg=null;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{reg=r;refreshState()}).catch(()=>{});
 
-fetch('msg.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(m=>{$('msg').textContent=m.body||'';$('msgt').textContent=m.t?m.t+' のお知らせ':''}).catch(()=>{$('msg').textContent='まだお知らせはありません'});
+fetch('msg.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(m=>{$('msg').textContent=m.body||'';if(m.c!==undefined&&m.c!==null)$('logo').src='icons/chars/'+m.c+'.png';$('msgt').textContent=m.t?m.t+' のお知らせ':''}).catch(()=>{$('msg').textContent='まだお知らせはありません'});
 
 function b64(u){const p='='.repeat((4-u.length%4)%4);const s=atob((u+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...s].map(c=>c.charCodeAt(0)))}
 async function refreshState(){
