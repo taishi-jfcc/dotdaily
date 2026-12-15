@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ドットデイリー</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="theme-color" content="#3a2a78">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f0f5;--card:#fff;--ink:#1e1a24;--mute:#5d5868;--px:#2a2438;--acc:#d6332a}
+@media (prefers-color-scheme:dark){:root{--bg:#141318;--card:#1e1d24;--ink:#f1eff7;--mute:#b4afc2;--px:#555068}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:"DotGothic16","Noto Sans JP",system-ui,sans-serif;
+ background-image:radial-gradient(rgba(120,110,160,.14) 1px,transparent 1.2px);background-size:8px 8px;display:flex;justify-content:center}
+main{width:min(440px,100%);padding:32px 18px calc(32px + env(safe-area-inset-bottom));text-align:center}
+.logo{width:144px;height:144px;image-rendering:pixelated;margin:10px auto 6px;display:block}
+h1{font-size:28px;margin:6px 0 2px;letter-spacing:.04em}
+.sub{color:var(--mute);font-size:15px;margin:0 0 18px}
+.card{background:var(--card);border:3px solid var(--px);box-shadow:4px 4px 0 rgba(0,0,0,.25);padding:14px 16px;margin:16px 0;text-align:left}
+.card b{display:block;font-size:13px;color:var(--acc);margin-bottom:4px}
+.card p{margin:0;font-size:16px;line-height:1.7;white-space:pre-wrap;font-family:"Noto Sans JP",system-ui,sans-serif}
+.card small{display:block;color:var(--mute);font-size:12px;margin-top:6px}
+.btn{display:block;width:100%;min-height:56px;border:3px solid var(--px);box-shadow:4px 4px 0 rgba(0,0,0,.25);background:var(--acc);color:#fff;
+ font:inherit;font-size:19px;text-decoration:none;display:flex;align-items:center;justify-content:center;margin:12px 0;cursor:pointer}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(0,0,0,.25)}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.go{font-size:14px;color:var(--mute);min-height:20px}
+textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,monospace;border:2px solid var(--px);background:var(--bg);color:var(--ink);padding:8px}
+ol{padding-left:20px;font-family:"Noto Sans JP",system-ui,sans-serif;font-size:14.5px;line-height:1.8}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="icons/logo.png" alt="">
+  <h1>ドットデイリー</h1>
+  <p class="sub">相棒といっしょに読む、まいにちのニュース</p>
+
+  <div class="card" id="msgc"><b>さいしんのお知らせ</b><p id="msg">読みこみ中…</p><small id="msgt"></small></div>
+
+  <p class="go" id="go"></p>
+  <a class="btn" id="open" href="https://claude.ai/artifact/Q8LmaumBBNkUWycFC9b22o">Claudeでひらく ▸</a>
+  <button class="btn ghost hide" id="stay">ここにとどまる</button>
+
+  <section id="setup" class="hide">
+    <div class="card"><b>通知の設定</b>
+      <p id="nstate">相棒からの通知を、このアイコンで受け取れるようにします。</p>
+      <button class="btn" id="nbtn">通知をオンにする</button>
+      <div id="subbox" class="hide">
+        <ol>
+          <li>下の「コピー」を押す</li>
+          <li>GitHub の dotdaily リポジトリ →「Settings」→「Secrets and variables」→「Actions」→「New repository secret」</li>
+          <li>Name に <code>PUSH_SUB</code>、Secret に貼りつけて「Add secret」</li>
+        </ol>
+        <textarea id="sub" readonly></textarea>
+        <button class="btn ghost" id="copy">コピー</button>
+        <button class="btn ghost" id="test">この端末でテスト表示</button>
+      </div>
+    </div>
+  </section>
+  <button class="btn ghost" id="toggleSetup">通知の設定</button>
+</main>
+<script>
+const URL_APP='https://claude.ai/artifact/Q8LmaumBBNkUWycFC9b22o';
+const VAPID='BPzr34w3vTYKqYckbfG7y-TQ34mEecTAhVExt2eBNoO3-oJbejA-ZVYFhlCDI8qEEs27y-YDsqEwhZAvwaDSeeQ';
+const $=id=>document.getElementById(id);
+const standalone=matchMedia('(display-mode: standalone)').matches;
+const qs=new URLSearchParams(location.search);
+let reg=null;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{reg=r;refreshState()}).catch(()=>{});
+
+fetch('msg.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(m=>{$('msg').textContent=m.body||'';$('msgt').textContent=m.t?m.t+' のお知らせ':''}).catch(()=>{$('msg').textContent='まだお知らせはありません'});
+
+function b64(u){const p='='.repeat((4-u.length%4)%4);const s=atob((u+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...s].map(c=>c.charCodeAt(0)))}
+async function refreshState(){
+  const ok=('Notification' in window)&&Notification.permission==='granted';
+  let sub=null;try{sub=reg&&await reg.pushManager.getSubscription()}catch(e){}
+  if(!ok||!sub){$('setup').classList.remove('hide');$('toggleSetup').classList.add('hide')}
+  if(sub){$('subbox').classList.remove('hide');$('sub').value=JSON.stringify(sub);$('nbtn').textContent='通知はオンです(もう一度設定)';$('nstate').textContent='通知はオンです。まだなら、下の文字列を GitHub に登録してください。'}
+  // すでに通知設定済みで、ホーム画面から開いたときは自動でClaude版へ
+  if(ok&&sub&&standalone&&!qs.has('stay')&&!sessionStorage.getItem('stay')){
+    let n=2;$('go').textContent=`${n}秒後にひらきます…`;$('stay').classList.remove('hide');
+    const t=setInterval(()=>{n--;if(n<=0){clearInterval(t);location.href=URL_APP}else $('go').textContent=`${n}秒後にひらきます…`},1000);
+    $('stay').onclick=()=>{clearInterval(t);sessionStorage.setItem('stay','1');$('go').textContent='';$('stay').classList.add('hide')};
+  }
+}
+$('toggleSetup').onclick=()=>{$('setup').classList.toggle('hide')};
+$('nbtn').onclick=async()=>{
+  if(!('Notification' in window)||!reg){alert('この端末・ブラウザでは通知が使えません。Chromeでホーム画面に追加してから開いてください。');return}
+  const p=await Notification.requestPermission();if(p!=='granted'){$('nstate').textContent='通知が許可されませんでした。端末の設定からドットデイリーの通知を許可してください。';return}
+  try{let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+    $('sub').value=JSON.stringify(sub);$('subbox').classList.remove('hide');$('nstate').textContent='あと少し!下の手順で、この端末の宛先を GitHub に登録してください。'}
+  catch(e){$('nstate').textContent='設定に失敗しました:'+e.message}
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('sub').value);$('copy').textContent='コピーしました'}catch(e){$('sub').select();document.execCommand('copy');$('copy').textContent='コピーしました'}};
+$('test').onclick=()=>reg&&reg.showNotification('ドットデイリー',{body:'テスト通知です。このアイコンで届きます。',icon:'icons/icon-192.png',badge:'icons/badge-96.png',data:{url:URL_APP}});
+</script>
+</body>
+</html>
